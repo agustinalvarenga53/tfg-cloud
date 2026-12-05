@@ -241,3 +241,24 @@ id_rsa*
 # Docker y archivos temporales
 docker-compose.override.yml
 *.log
+
+# --- Complemento IaC (OpenTofu, Ansible, SSH Ed25519 y KVM) ---
+# Claves SSH modernas
+id_ed25519*
+
+# Variables locales y errores de OpenTofu/Terraform
+*.tfvars
+*.tfvars.json
+crash.log
+override.tf
+override.tf.json
+
+# Ansible (reintentos y clave de Ansible Vault)
+*.retry
+*vault_pass*
+.vault_pass
+
+# Discos e imágenes virtuales KVM
+*.qcow2
+*.img
+*.iso
