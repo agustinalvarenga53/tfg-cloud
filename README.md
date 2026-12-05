@@ -36,7 +36,7 @@ Para erradicar estos problemas técnicos bajo una estricta limitación de hardwa
 
 ### 🗺️ Hoja de Ruta (Roadmap)
 - [x] **Fase 1 – Análisis, diseño y preparación del entorno:** Requisitos, diagrama local, auditoría de hardware (3 VMs en 16 GiB RAM), Git/SSH seguro y base KVM/OpenTofu/Ansible/mkcert.
-- [ ] **Fase 2.1 – Red virtual y servidores base (IaC):** Definición de redes DMZ/LAN y aprovisionamiento de las 3 VMs con OpenTofu *(En curso)*.
+- [ ] **Fase 2.1 – Red virtual y servidores base (IaC):** *(En curso)* Almacén KVM, imagen base Cloud-Init y redes DMZ/LAN desplegados con OpenTofu. Pendiente: crear las 3 VMs.
 - [ ] **Fase 2.2 – Contenedores, proxy HTTPS y seguridad:** Nginx Proxy, web estática, Nextcloud + MariaDB, WireGuard VPN, firewall y Fail2ban.
 - [ ] **Fase 2.3 – Monitorización activa:** Stack Prometheus, Grafana, `node_exporter`, `cAdvisor` y Alertmanager.
 - [ ] **Fase 2.4 – Automatización con Python:** Scripts de backups offsite verificables y comprobación de estado.
@@ -57,12 +57,26 @@ Para erradicar estos problemas técnicos bajo una estricta limitación de hardwa
   - Error `NO_PUBKEY 70DF59811A8B9109` al instalar OpenTofu: resuelto añadiendo las dos claves GPG oficiales (`opentofu.gpg` y `opentofu-repo.gpg`) en el archivo de repositorio APT.
 </details>
 
-<details>
-<summary><strong>Anterior — Análisis inicial y arquitectura</strong></summary>
+<details open>
+<summary><strong>2026-12-05 — Preparación del anfitrión KVM y despliegue base con OpenTofu</strong></summary>
 
-- Definición de requisitos funcionales y de seguridad para Gestoría Sur S.L. (`docs/requisitos_gestoria.md`).
-- Diseño del diagrama inicial de arquitectura local (`docs/diagramas/arquitectura_local.drawio` y `.png`).
-- Creación de la estructura base de carpetas del repositorio (`docs/`, `infra/`, `scripts/`, `servicios/`).
+- **Diseño y dimensionamiento definitivo:** Se evaluaron 3 arquitecturas (2, 3 y 5 VMs) sobre un equipo con Intel Core i5-10300H (4 núcleos / 8 hilos), 16 GiB RAM y 328 GB libres en NVMe (`/dev/nvme1n1p3`). Se eligió la arquitectura equilibrada de **3 VMs** (`vm-fw-dmz`, `vm-app-int`, `vm-mon-sec`) con **6 vCPU** y **7.5 GiB de RAM** totales, dejando margen libre para Ubuntu Desktop 26.04.1 LTS.
+- **Control de versiones seguro y CA local:** Configuración de Git en Linux (`core.autocrlf input`), clave SSH **Ed25519** independiente para Dual Boot, ampliación de `.gitignore` para bloquear secretos/discos virtuales e instalación de `mkcert` (CA local configurada).
+- **Instalación del entorno KVM, OpenTofu y Ansible:**
+  - Se instalaron **KVM** (`qemu-system-x86`), **OpenTofu** y **Ansible**, junto con las herramientas clave para KVM:
+    - `virt-manager`: interfaz gráfica para gestionar y abrir la consola de las máquinas virtuales.
+    - `genisoimage`: herramienta imprescindible para que OpenTofu fabrique la pequeña imagen ISO de Cloud-Init con los datos iniciales de cada VM.
+    - `cpu-checker` (`kvm-ok`) y `bridge-utils`: para verificar la aceleración por hardware Intel VT-x y gestionar puentes de red virtuales.
+  - Se añadió el usuario local (`agus`) a los grupos `libvirt` y `kvm` para administrar el hipervisor sin usar `sudo` continuamente.
+- **Imagen base Cloud-Init (Ubuntu Server 24.04 LTS):**
+  - Descarga de la imagen oficial `noble-server-cloudimg-amd64.img` (593 MB) en `/var/lib/libvirt/boot/`. Funciona como plantilla preinstalada para evitar instalar Ubuntu manualmente en cada máquina virtual.
+- **Cimientos de la infraestructura en KVM (`infra/tofu/`):**
+  - **Qué se construyó:** Un almacén de discos (`gestoria-sur-pool`), el volumen base de Ubuntu Server 24.04 (`ubuntu-24.04-base.qcow2`) y dos redes virtuales separadas: `net-wan-dmz` (`192.168.100.0/24`, modo NAT con salida a Internet) y `net-lan-int` (modo `none`, completamente aislada).
+  - **Por qué:** Para evitar instalaciones manuales repetitivas y aplicar segmentación real de red, garantizando que el tráfico exterior nunca pueda acceder directamente a los datos sensibles sin pasar antes por el cortafuegos (`vm-fw-dmz`).
+  - **Cómo:** Mediante 4 archivos modulares en OpenTofu (`providers.tf`, `variables.tf`, `storage.tf` y `networks.tf`), verificando previamente que la red Wi-Fi local (`192.168.1.0/24`) no chocaba con la subred virtual (`192.168.100.0/24`), y desplegando todo con `tofu apply` (`4 added`) en lugar de crear recursos a mano en `virt-manager`.
+- **Incidencias resueltas:**
+  - En Ubuntu 26.04 (`resolute`), `qemu-kvm` es un paquete virtual; se sustituyó por `qemu-system-x86`.
+  - Error `NO_PUBKEY 70DF59811A8B9109` al instalar OpenTofu: resuelto añadiendo las dos claves GPG oficiales (`opentofu.gpg` y `opentofu-repo.gpg`) en el repositorio APT.
 </details>
 
 ---
