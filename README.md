@@ -32,5 +32,38 @@ Para erradicar estos problemas técnicos bajo una estricta limitación de hardwa
 - `scripts/`: Automatizaciones en Python/Bash (Backups offsite y gestión de VPN).
 - `servicios/`: Archivos de orquestación de contenedores (`docker-compose.yml`).
 
+## 📈 Progreso y Bitácora de Desarrollo
+
+### 🗺️ Hoja de Ruta (Roadmap)
+- [x] **Fase 1 – Análisis, diseño y preparación del entorno:** Requisitos, diagrama local, auditoría de hardware (3 VMs en 16 GiB RAM), Git/SSH seguro y base KVM/OpenTofu/Ansible/mkcert.
+- [ ] **Fase 2.1 – Red virtual y servidores base (IaC):** Definición de redes DMZ/LAN y aprovisionamiento de las 3 VMs con OpenTofu *(En curso)*.
+- [ ] **Fase 2.2 – Contenedores, proxy HTTPS y seguridad:** Nginx Proxy, web estática, Nextcloud + MariaDB, WireGuard VPN, firewall y Fail2ban.
+- [ ] **Fase 2.3 – Monitorización activa:** Stack Prometheus, Grafana, `node_exporter`, `cAdvisor` y Alertmanager.
+- [ ] **Fase 2.4 – Automatización con Python:** Scripts de backups offsite verificables y comprobación de estado.
+- [ ] **Fase 2.5 – CI/CD con GitHub Actions:** Pipelines de validación y linting automático en runners de GitHub.
+- [ ] **Fase 2.6 – Réplica reducida en AWS (FinOps 0 €):** Despliegue controlado en capa gratuita (abril 2027) y pruebas de recuperación.
+
+### 📝 Registro de Avances (Bitácora)
+
+<details open>
+<summary><strong>2026-12-05 — Preparación del anfitrión KVM e inicialización de OpenTofu</strong></summary>
+
+- **Diseño y dimensionamiento definitivo:** Se evaluaron 3 arquitecturas (2, 3 y 5 VMs) sobre un equipo con Intel Core i5-10300H (4 núcleos / 8 hilos), 16 GiB RAM y 328 GB libres en NVMe (`/dev/nvme1n1p3`). Se eligió la arquitectura equilibrada de **3 VMs** (`vm-fw-dmz`, `vm-app-int`, `vm-mon-sec`) con **6 vCPU** y **7.5 GiB de RAM** totales, dejando margen libre para Ubuntu Desktop 26.04.1 LTS.
+- **Control de versiones seguro:** Configuración de Git en Linux (`core.autocrlf input`), clave SSH **Ed25519** independiente para Dual Boot y ampliación de `.gitignore` para bloquear claves modernas, archivos `.tfvars`, Ansible Vault e imágenes de disco (`*.qcow2`, `*.img`, `*.iso`).
+- **Hipervisor y herramientas IaC:** Instalación de KVM/QEMU (`qemu-system-x86`), `libvirt` (`virsh 12.0.0`), `virt-manager`, `genisoimage`, Ansible (`ansible-core 2.20.1`), `mkcert` (CA local instalada) y OpenTofu. Descarga de la imagen oficial Cloud-Init de Ubuntu Server 24.04 LTS (593 MB) en `/var/lib/libvirt/boot/`.
+- **Inicio de `infra/tofu/`:** Creación de `providers.tf` (provider `dmacvicar/libvirt v0.8.3` sobre `qemu:///system`) y `variables.tf`. Validación correcta con `tofu init` y `tofu validate`.
+- **Incidencias resueltas:**
+  - En Ubuntu 26.04 (`resolute`), `qemu-kvm` es un paquete virtual; se sustituyó por `qemu-system-x86`.
+  - Error `NO_PUBKEY 70DF59811A8B9109` al instalar OpenTofu: resuelto añadiendo las dos claves GPG oficiales (`opentofu.gpg` y `opentofu-repo.gpg`) en el archivo de repositorio APT.
+</details>
+
+<details>
+<summary><strong>Anterior — Análisis inicial y arquitectura</strong></summary>
+
+- Definición de requisitos funcionales y de seguridad para Gestoría Sur S.L. (`docs/requisitos_gestoria.md`).
+- Diseño del diagrama inicial de arquitectura local (`docs/diagramas/arquitectura_local.drawio` y `.png`).
+- Creación de la estructura base de carpetas del repositorio (`docs/`, `infra/`, `scripts/`, `servicios/`).
+</details>
+
 ---
 *Desarrollado por Agustín Alvarenga.*
