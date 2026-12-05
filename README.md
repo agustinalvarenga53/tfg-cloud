@@ -46,7 +46,7 @@ Para erradicar estos problemas técnicos bajo una estricta limitación de hardwa
 ### 📝 Registro de Avances (Bitácora)
 
 <details open>
-<summary><strong>2026-12-05 — Preparación del anfitrión KVM e inicialización de OpenTofu</strong></summary>
+<summary><strong>Preparación del anfitrión KVM e inicialización de OpenTofu</strong></summary>
 
 - **Diseño y dimensionamiento definitivo:** Se evaluaron 3 arquitecturas (2, 3 y 5 VMs) sobre un equipo con Intel Core i5-10300H (4 núcleos / 8 hilos), 16 GiB RAM y 328 GB libres en NVMe (`/dev/nvme1n1p3`). Se eligió la arquitectura equilibrada de **3 VMs** (`vm-fw-dmz`, `vm-app-int`, `vm-mon-sec`) con **6 vCPU** y **7.5 GiB de RAM** totales, dejando margen libre para Ubuntu Desktop 26.04.1 LTS.
 - **Control de versiones seguro:** Configuración de Git en Linux (`core.autocrlf input`), clave SSH **Ed25519** independiente para Dual Boot y ampliación de `.gitignore` para bloquear claves modernas, archivos `.tfvars`, Ansible Vault e imágenes de disco (`*.qcow2`, `*.img`, `*.iso`).
